@@ -205,3 +205,35 @@ fn sha256_multi_block_vectors_match_fips_180_4() {
     }
     assert_eq!(hex, sha256_hex(two_block));
 }
+
+/// The presigned URL must carry the real UTC date (#29).
+///
+/// `X-Amz-Date` used to be ~1970 years ahead because the epoch offset was
+/// applied twice, which made every media upload fail signature validation.
+#[test]
+fn presign_url_carries_the_real_utc_date() {
+    let params = PresignParams {
+        endpoint_url: "https://s3.example.com",
+        bucket: "sonaraim-media",
+        sha256_ciphertext: "deadbeef",
+        content_length: 1024,
+        region: "us-east-1",
+        access_key_id: Some("AKIDEXAMPLE"),
+        secret_access_key: Some("wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY"),
+        request_epoch_secs: 1_700_000_000, // 2023-11-14T22:13:20Z
+        expires_secs: 900,
+    };
+    let (st, _, body) = handle_presign_json(
+        r#"{"sha256_ciphertext":"deadbeef","content_length":1024}"#,
+        &params,
+    );
+    assert_eq!(st, 200);
+    assert!(
+        body.contains("X-Amz-Date=20231114T221320Z"),
+        "X-Amz-Date must be the real UTC timestamp, got: {body}"
+    );
+    assert!(
+        body.contains("%2F20231114%2Fus-east-1%2Fs3%2Faws4_request"),
+        "the credential scope date must match X-Amz-Date, got: {body}"
+    );
+}

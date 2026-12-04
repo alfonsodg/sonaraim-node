@@ -207,7 +207,7 @@ fn hmac_bytes(key: &[u8], data: &[u8]) -> Vec<u8> {
 
 /// Formats SigV4 `X-Amz-Date` (`YYYYMMDD'T'HHMMSS'Z'`) and date stamp from epoch secs.
 fn sigv4_timestamps(epoch_secs: u64) -> (String, String) {
-    let (year, month, day) = civil_date_from_days((epoch_secs / 86_400) as i64 + 719_468);
+    let (year, month, day) = civil_date_from_days((epoch_secs / 86_400) as i64);
     let secs_of_day = epoch_secs % 86_400;
     let (hour, minute, second) = (
         secs_of_day / 3600,
