@@ -4,7 +4,7 @@
 //! provides the keyed MAC used for PSI token derivation and SigV4 signing.
 
 /// Computes the SHA-256 digest of `data`, returned as lowercase hex.
-#[allow(clippy::chunks_exact_to_as_chunks)]
+#[allow(unknown_lints, clippy::chunks_exact_to_as_chunks)]
 #[rustfmt::skip]
 #[must_use]
 pub fn sha256_hex(data: &[u8]) -> String {
@@ -17,7 +17,7 @@ pub fn sha256_hex(data: &[u8]) -> String {
 }
 
 /// Computes the raw 32-byte SHA-256 digest of `data`.
-#[allow(clippy::chunks_exact_to_as_chunks)]
+#[allow(unknown_lints, clippy::chunks_exact_to_as_chunks)]
 #[rustfmt::skip]
 #[must_use]
 pub fn sha256_bytes(data: &[u8]) -> [u8; 32] {

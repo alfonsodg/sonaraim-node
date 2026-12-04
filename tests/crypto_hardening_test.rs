@@ -7,7 +7,7 @@
 //!   configured, and an honest 400 otherwise.
 
 use sonaraim_node::config::NodeConfig;
-use sonaraim_node::crypto::{hmac_sha256_hex, sha256_hex};
+use sonaraim_node::crypto::{hmac_sha256_hex, sha256_bytes, sha256_hex};
 use sonaraim_node::http_server::{start_test_server, NodeState};
 use sonaraim_node::merkle::KeyTransparencyLog;
 use sonaraim_node::psi_service::{handle_presign_json, PresignParams};
@@ -174,4 +174,34 @@ fn issue17_presign_sigv4_with_creds_and_honest_400_without() {
     let (st, _, body) = handle_presign_json(r#"{"sha256_ciphertext":"deadbeef"}"#, &without_creds);
     assert_eq!(st, 400);
     assert!(body.contains("MISSING_S3_CREDENTIALS"));
+}
+
+/// Multi-block SHA-256 stays exact across the 64-byte chunk loop (#25).
+///
+/// The audited module compresses in `chunks_exact(64)` / `chunks_exact(4)`
+/// steps; these FIPS 180-4 vectors exercise the multi-block path and the
+/// padding boundary, and pin that `sha256_hex` and `sha256_bytes` agree.
+#[test]
+fn sha256_multi_block_vectors_match_fips_180_4() {
+    // 56-byte message: crosses into a second compression block after padding.
+    let two_block = b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
+    assert_eq!(
+        sha256_hex(two_block),
+        "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+    );
+
+    // One million 'a' bytes: many blocks through the same chunk loop.
+    let long = vec![b'a'; 1_000_000];
+    assert_eq!(
+        sha256_hex(&long),
+        "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"
+    );
+
+    // The hex and byte APIs must agree on multi-block input.
+    let digest = sha256_bytes(two_block);
+    let mut hex = String::with_capacity(64);
+    for byte in digest {
+        hex.push_str(&format!("{byte:02x}"));
+    }
+    assert_eq!(hex, sha256_hex(two_block));
 }
