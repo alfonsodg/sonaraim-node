@@ -35,14 +35,18 @@ Returns operational health status, queue sizes, and Merkle tree state.
 ```json
 {
   "status": "ok",
-  "node_id": "node-primary-01",
-  "http_bind": "0.0.0.0:8040",
-  "p2p_listen_addr": "/ip4/0.0.0.0/tcp/4001",
+  "node_id": "sonaraim-sandbox-node-01",
+  "http_bind": "0.0.0.0:8031",
+  "p2p_listen_addr": "/ip4/0.0.0.0/udp/9031/quic-v1",
   "queued_envelopes": 3,
   "kt_log_entries": 12,
-  "kt_tree_head": "a1b2c3d4e5f60718"
+  "kt_tree_head": "a1b2c3d4e5f60718",
+  "valkey_last_error": null
 }
 ```
+
+`valkey_last_error` stays `null` while the Valkey queue client is healthy and carries the last RESP error otherwise,
+so a broken queue backend is never silent.
 
 ### `GET /metrics`
 
@@ -409,6 +413,11 @@ peer's Bearer token, attached to every replication call.
 ### `GET /v1/p2p/peers`
 
 Lists all connected and registered P2P mesh peers.
+
+> **The peer mesh is held in memory.** Registered peers are lost when the node restarts, and replication stops without
+> raising any error until they are registered again. After every restart, re-register the peers (the coordinator ships
+> `deploy/scripts/register-federation-peers.sh` for the two-node reference deployment) and confirm with
+> `GET /v1/p2p/peers` before trusting a federated flow.
 
 ---
 

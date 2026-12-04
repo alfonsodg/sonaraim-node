@@ -16,7 +16,7 @@ node-a (http :8040) ---> https://node-b.example.com ---> [nginx:443] ---> node-b
 
 - Nginx holds the certificate and private key for the peer's public hostname.
 - The node itself never sees TLS bytes; it keeps serving plaintext loopback HTTP.
-- Redis and gossip UDP traffic stay inside the private network and are not
+- Valkey and gossip UDP traffic stay inside the private network and are not
   part of the TLS story.
 
 ## Minimal Nginx server block (per node)
