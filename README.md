@@ -12,6 +12,18 @@
 
 ---
 
+## 🧭 What this service does
+
+- **Does**: relay sealed envelopes through per-DID mailboxes with TTL-bounded store-and-forward, maintain the append-only Key Transparency Merkle log, gossip signed tree heads over UDP, federate with peer nodes over HTTP (envelope replication plus state sync), queue on Valkey with a durable domain-split WAL, and expose `/health` and `/metrics`.
+- **Does not**: decrypt messages, learn who is messaging whom, or act as a client. The node routes ciphertext and proves identity commitments; it holds no user keys.
+- **Talks to**: peer nodes (HTTP federation + UDP gossip), Valkey (queues), S3/MinIO (presigned media uploads), and its own WAL files.
+
+**Ecosystem**: [Coordinator `alfonsodg/sonaraim`](https://github.com/alfonsodg/sonaraim) · [`sonaraim-protocol`](https://github.com/alfonsodg/sonaraim-protocol) · [`sonaraim-node`](https://github.com/alfonsodg/sonaraim-node) · [`sonaraim-b2b`](https://github.com/alfonsodg/sonaraim-b2b) · [`sonaraim-admin`](https://github.com/alfonsodg/sonaraim-admin) · [`sonaraim-app`](https://github.com/alfonsodg/sonaraim-app)
+**Live endpoint**: [`https://nodesonar.apulab.info`](https://nodesonar.apulab.info/health) (`/health`, `/metrics`).
+**Docs**: [docs/API.md](docs/API.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/CONFIGURATION.md](docs/CONFIGURATION.md) · [docs/FEDERATION_TLS.md](docs/FEDERATION_TLS.md)
+
+---
+
 ## ⚡ Key Capabilities
 
 - **Sealed Sender Relay (`src/relay.rs`, `src/http_relay.rs`)**: Routes encrypted envelopes exclusively by opaque `mailbox_id` tokens with TTL-bounded retention, protecting sender privacy from transport nodes.
