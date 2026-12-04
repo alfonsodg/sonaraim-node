@@ -20,10 +20,10 @@ use crate::psi_service::{
     build_l2_anchor_receipt, handle_presign_json, handle_psi_json, PresignParams,
 };
 use crate::push_signals::PushSignalRegistry;
-use crate::valkey_store::ValkeyRespClient;
 use crate::relay::MailboxStore;
 use crate::storage::{replay_wal_into_state, wal_path_from_signing_key};
 use crate::udp_gossip::ingest_gossip_json;
+use crate::valkey_store::ValkeyRespClient;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};

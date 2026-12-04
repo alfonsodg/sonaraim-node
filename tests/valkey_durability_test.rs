@@ -10,8 +10,8 @@
 use sonaraim_node::config::NodeConfig;
 use sonaraim_node::http_server::{start_test_server, NodeState};
 use sonaraim_node::merkle::KeyTransparencyLog;
-use sonaraim_node::valkey_store::ValkeyRespClient;
 use sonaraim_node::relay::MailboxStore;
+use sonaraim_node::valkey_store::ValkeyRespClient;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};

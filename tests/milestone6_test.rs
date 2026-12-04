@@ -9,12 +9,12 @@ use sonaraim_node::config::NodeConfig;
 use sonaraim_node::http_server::{start_test_server, NodeState};
 use sonaraim_node::merkle::KeyTransparencyLog;
 use sonaraim_node::p2p::{sign_tree_head, P2pMeshNode, SignedTreeHead};
-use sonaraim_node::valkey_store::ValkeyRespClient;
 use sonaraim_node::relay::MailboxStore;
 use sonaraim_node::storage::{
     append_wal_entry, load_wal_entries, wal_path_from_signing_key, WalEntry,
 };
 use sonaraim_node::udp_gossip::{verify_did_web_document, UdpGossipNode};
+use sonaraim_node::valkey_store::ValkeyRespClient;
 use std::collections::HashMap;
 use std::fs;
 use std::io::{Read, Write};

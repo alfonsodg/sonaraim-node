@@ -248,7 +248,9 @@ pub fn handle_ack_mailbox(
         if ids.is_empty() {
             if let Err(e) = valkey.del(&queue_key) {
                 st.valkey_last_error = Some(e.to_string());
-                eprintln!("{{\"level\":\"ERROR\",\"msg\":\"valkey DEL failed\",\"error\":\"{e}\"}}");
+                eprintln!(
+                    "{{\"level\":\"ERROR\",\"msg\":\"valkey DEL failed\",\"error\":\"{e}\"}}"
+                );
             }
         } else {
             for id in &ids {

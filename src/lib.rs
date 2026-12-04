@@ -22,10 +22,10 @@ pub mod merkle;
 pub mod p2p;
 pub mod psi_service;
 pub mod push_signals;
-pub mod valkey_store;
 pub mod relay;
 pub mod s3_wal_maintenance;
 pub mod storage;
 pub mod udp_gossip;
+pub mod valkey_store;
 
 pub use s3_wal_maintenance::{compact_wal_file, compact_wal_file_legacy, put_s3_object_http};
