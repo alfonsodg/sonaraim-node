@@ -3,14 +3,14 @@
 //! - Enqueue -> restart (fresh in-memory state, same WAL dir) -> drain still
 //!   returns the envelope (envelope WAL replay, no Redis).
 //! - Redis-backed queue: enqueue via RPUSH, drain via LRANGE, ack via LREM.
-//! - `RedisRespClient` parses the `/db` path of `REDIS_URL` and issues
+//! - `ValkeyRespClient` parses the `/db` path of `REDIS_URL` and issues
 //!   `SELECT db` on connect.
-//! - Redis errors surface in state (`redis_last_error`) instead of `let _`.
+//! - Valkey errors surface in state (`valkey_last_error`) instead of `let _`.
 
 use sonaraim_node::config::NodeConfig;
 use sonaraim_node::http_server::{start_test_server, NodeState};
 use sonaraim_node::merkle::KeyTransparencyLog;
-use sonaraim_node::redis_store::RedisRespClient;
+use sonaraim_node::valkey_store::ValkeyRespClient;
 use sonaraim_node::relay::MailboxStore;
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -51,14 +51,14 @@ fn send_http(addr: &str, method: &str, path: &str, body: &str) -> (u16, String) 
 }
 
 #[test]
-fn issue20_enqueue_restart_drain_returns_envelope_without_redis() {
+fn issue20_enqueue_restart_drain_returns_envelope_without_valkey() {
     let dir = std::env::temp_dir().join(format!("sonaraim-durable20-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&dir);
     let signing_key = dir.join("node-signing.key");
     let identity_wal =
         sonaraim_node::storage::wal_path_from_signing_key(&signing_key.to_string_lossy());
 
-    let state = NodeState::with_wal_and_redis(
+    let state = NodeState::with_wal_and_valkey(
         dev_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),
@@ -76,7 +76,7 @@ fn issue20_enqueue_restart_drain_returns_envelope_without_redis() {
     drop(_handle);
 
     // Fresh in-memory state, same WAL dir: the envelope must survive.
-    let restarted = NodeState::with_wal_and_redis(
+    let restarted = NodeState::with_wal_and_valkey(
         dev_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),
@@ -100,7 +100,7 @@ fn issue20_enqueue_restart_drain_returns_envelope_without_redis() {
 type MockRedisStore = std::collections::HashMap<String, Vec<(String, Option<u128>)>>;
 
 fn spawn_mock_redis() -> (String, Arc<Mutex<Vec<String>>>) {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind mock redis");
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind mock valkey");
     let addr = listener.local_addr().expect("local addr").to_string();
     let log: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
     let log_clone = Arc::clone(&log);
@@ -255,7 +255,7 @@ fn handle_mock_conn(
 #[test]
 fn issue20_redis_queue_round_trip_rpush_lrange_lrem() {
     let (addr, _log) = spawn_mock_redis();
-    let client = RedisRespClient::from_url(&format!("redis://{addr}/3")).expect("parse url");
+    let client = ValkeyRespClient::from_url(&format!("valkey://{addr}/3")).expect("parse url");
     let record = "{\"envelope_id\":\"env-r-1\",\"x\":1}".to_string();
     assert_eq!(client.rpush("sonaraim:q:mbx", &record).expect("rpush"), 1);
     let items = client.lrange("sonaraim:q:mbx").expect("lrange");
@@ -267,7 +267,7 @@ fn issue20_redis_queue_round_trip_rpush_lrange_lrem() {
 #[test]
 fn issue20_redis_url_db_select_is_honored() {
     let (addr, log) = spawn_mock_redis();
-    let client = RedisRespClient::from_url(&format!("redis://{addr}/5")).expect("parse url");
+    let client = ValkeyRespClient::from_url(&format!("valkey://{addr}/5")).expect("parse url");
     client
         .rpush("sonaraim:q:k", "{\"a\":1}")
         .expect("rpush with db");
@@ -292,7 +292,7 @@ fn issue20_mock_redis_honors_entry_ttl() {
     // Redis TTL semantics. Guards against a mock that stores unexpirable
     // values and would silently pass TTL-blind assertions.
     let (addr, _log) = spawn_mock_redis();
-    let client = RedisRespClient::from_url(&format!("redis://{addr}/0")).expect("parse url");
+    let client = ValkeyRespClient::from_url(&format!("redis://{addr}/0")).expect("parse url");
     client
         .set_ex("sonaraim:ttl:win", "ephemeral", 1)
         .expect("set_ex");

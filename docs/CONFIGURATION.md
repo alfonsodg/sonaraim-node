@@ -31,7 +31,7 @@
 
 | Variable | Type | Required | Description | Example |
 | :--- | :--- | :--- | :--- | :--- |
-| `REDIS_URL` | `String` | No | Redis connection URL for ephemeral queue caching and RESP operations. | `redis://:secret@redis:6379/0` |
+| `VALKEY_URL` | `String` | No | Valkey connection URL for ephemeral queue caching and RESP operations (legacy `REDIS_URL` still accepted). | `valkey://:secret@valkey:6379/0` |
 | `S3_ENDPOINT_URL` | `String` | No | Endpoint URL for S3/MinIO presigned media uploads and object storage. | `http://minio:9000` |
 | `S3_BUCKET_MEDIA` | `String` | No | S3 bucket name for client-side encrypted media attachments. | `sonaraim-media` |
 | `S3_BUCKET_VAULT` | `String` | No | S3 bucket name for Passkey Zero-Knowledge vaults. | `sonaraim-vault` |

@@ -63,7 +63,7 @@ The following ASCII diagram illustrates the internal processing pipelines, stora
 |  +-----------------------------------------------------------------------------+  |
 |  |                        PERSISTENCE & COMPACTION LAYER                       |  |
 |  |  - Write-Ahead Log (WAL) with replay recovery (storage.rs)                  |  |
-|  |  - Redis RESP caching for hot mailboxes (redis_store.rs)                    |  |
+|  |  - Valkey RESP caching for hot mailboxes (valkey_store.rs)                    |  |
 |  |  - S3 Presigned Media & WAL Compactor (s3_wal_maintenance.rs)               |  |
 |  |  - Private Set Intersection Blind Token Matcher (psi_service.rs)            |  |
 |  +-----------------------------------------------------------------------------+  |
@@ -121,7 +121,7 @@ sonaraim-node/
 │   ├── merkle.rs             # Append-only Key Transparency Merkle log
 │   ├── p2p.rs                # P2P mesh routing and gossip state
 │   ├── psi_service.rs        # Private Set Intersection service
-│   ├── redis_store.rs        # Redis RESP client for ephemeral caching
+│   ├── valkey_store.rs       # Valkey RESP client for ephemeral caching
 │   ├── relay.rs              # Ephemeral mailbox queue store
 │   ├── s3_wal_maintenance.rs # S3 uploader and atomic WAL compaction
 │   ├── storage.rs            # WAL persistence and replay logic

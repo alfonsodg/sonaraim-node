@@ -20,7 +20,7 @@ use crate::psi_service::{
     build_l2_anchor_receipt, handle_presign_json, handle_psi_json, PresignParams,
 };
 use crate::push_signals::PushSignalRegistry;
-use crate::redis_store::RedisRespClient;
+use crate::valkey_store::ValkeyRespClient;
 use crate::relay::MailboxStore;
 use crate::storage::{replay_wal_into_state, wal_path_from_signing_key};
 use crate::udp_gossip::ingest_gossip_json;
@@ -43,9 +43,9 @@ pub struct NodeState {
     pub p2p_mesh: P2pMeshNode,
     pub wal_path: Option<PathBuf>,
     pub envelope_wal_path: Option<PathBuf>,
-    pub redis: Option<RedisRespClient>,
+    pub valkey: Option<ValkeyRespClient>,
     pub push_signals: PushSignalRegistry,
-    pub redis_last_error: Option<String>,
+    pub valkey_last_error: Option<String>,
 }
 
 impl NodeState {
@@ -56,20 +56,21 @@ impl NodeState {
             .ok()
             .filter(|s| !s.trim().is_empty())
             .map(|p| wal_path_from_signing_key(&p));
-        let redis = std::env::var("REDIS_URL")
+        let valkey = std::env::var("VALKEY_URL")
             .ok()
-            .and_then(|u| RedisRespClient::from_url(&u).ok());
-        Self::with_wal_and_redis(config, relay, kt_log, wal, redis)
+            .or_else(|| std::env::var("REDIS_URL").ok())
+            .and_then(|u| ValkeyRespClient::from_url(&u).ok());
+        Self::with_wal_and_valkey(config, relay, kt_log, wal, valkey)
     }
 
-    /// Creates a [`NodeState`] with explicit WAL path and optional [`RedisRespClient`].
+    /// Creates a [`NodeState`] with explicit WAL path and optional [`ValkeyRespClient`].
     #[must_use]
-    pub fn with_wal_and_redis(
+    pub fn with_wal_and_valkey(
         config: NodeConfig,
         relay: MailboxStore,
         mut kt_log: KeyTransparencyLog,
         wal_path: Option<PathBuf>,
-        redis: Option<RedisRespClient>,
+        valkey: Option<ValkeyRespClient>,
     ) -> Self {
         let (did_index, phone_index) = replay_wal_into_state(wal_path.as_deref(), &mut kt_log);
         let envelope_wal_path = wal_path.as_deref().map(envelope_wal_path_from_identity_wal);
@@ -86,9 +87,9 @@ impl NodeState {
             p2p_mesh,
             wal_path,
             envelope_wal_path,
-            redis,
+            valkey,
             push_signals: PushSignalRegistry::new(),
-            redis_last_error: None,
+            valkey_last_error: None,
         }
     }
 }
@@ -190,11 +191,11 @@ fn dispatch(
     }
     match (method, path) {
         ("GET", "/health") => {
-            let h = HealthStatus::from_state_with_redis_error(
+            let h = HealthStatus::from_state_with_valkey_error(
                 &st.config,
                 &st.relay,
                 &st.kt_log,
-                st.redis_last_error.as_deref(),
+                st.valkey_last_error.as_deref(),
             )
             .to_json();
             (200, "OK", h)

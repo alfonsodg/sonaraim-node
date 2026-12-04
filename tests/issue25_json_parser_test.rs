@@ -62,7 +62,7 @@ fn issue25_nested_key_text_must_not_hijack_routing_key() {
     let identity_wal = wal_path_from_signing_key(&signing_key.to_string_lossy());
     let envelope_wal = envelope_wal_path_from_identity_wal(&identity_wal);
 
-    let state = NodeState::with_wal_and_redis(
+    let state = NodeState::with_wal_and_valkey(
         dev_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),
@@ -97,7 +97,7 @@ fn issue25_nested_key_text_must_not_hijack_routing_key() {
 
     // Restart: WAL replay must restore under the FULL key.
     drop(handle);
-    let restarted = NodeState::with_wal_and_redis(
+    let restarted = NodeState::with_wal_and_valkey(
         dev_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),

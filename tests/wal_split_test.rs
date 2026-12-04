@@ -55,7 +55,7 @@ fn issue20_identity_post_appends_binding_to_identity_wal() {
     let signing_key = dir.join("node-signing.key");
     let identity_wal = wal_path_from_signing_key(&signing_key.to_string_lossy());
 
-    let state = NodeState::with_wal_and_redis(
+    let state = NodeState::with_wal_and_valkey(
         dev_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),
@@ -91,7 +91,7 @@ fn issue16_ack_compaction_restart_keeps_identities_and_envelopes() {
     let envelope_wal = envelope_wal_path_from_identity_wal(&identity_wal);
 
     // Boot the node with the identity WAL path configured.
-    let state = NodeState::with_wal_and_redis(
+    let state = NodeState::with_wal_and_valkey(
         dev_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),
@@ -139,7 +139,7 @@ fn issue16_ack_compaction_restart_keeps_identities_and_envelopes() {
 
     // 4. Restart: fresh in-memory state replays both WAL files from disk.
     drop(_handle);
-    let restarted = NodeState::with_wal_and_redis(
+    let restarted = NodeState::with_wal_and_valkey(
         dev_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),
