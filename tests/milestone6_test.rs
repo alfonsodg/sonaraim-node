@@ -1,6 +1,6 @@
 //! TDD integration tests for Milestone 6 & 7 (`sonaraim-node` #6, #7):
 //! - #6: File-backed WAL append and recovery (`append_wal_entry`, `load_wal_entries`, `wal_path_from_signing_key`)
-//! - #6: Zero-dependency TCP RESP client (`RedisRespClient`) against a mock Redis TCP server (`AUTH`, `SET EX`, `GET`, `DEL`)
+//! - #6: Zero-dependency TCP RESP client (`ValkeyRespClient`) against a mock Redis TCP server (`AUTH`, `SET EX`, `GET`, `DEL`)
 //! - #6: Prometheus `GET /metrics` endpoint returning `text/plain; version=0.0.4` counters
 //! - #7: Live UDP gossip (`UdpGossipNode`) exchanging `SignedTreeHead` packets and detecting equivocation
 //! - #7: `verify_did_web_document` and `POST /v1/p2p/gossip` endpoint (`409 Conflict` on equivocation)
@@ -9,7 +9,7 @@ use sonaraim_node::config::NodeConfig;
 use sonaraim_node::http_server::{start_test_server, NodeState};
 use sonaraim_node::merkle::KeyTransparencyLog;
 use sonaraim_node::p2p::{sign_tree_head, P2pMeshNode, SignedTreeHead};
-use sonaraim_node::redis_store::RedisRespClient;
+use sonaraim_node::valkey_store::ValkeyRespClient;
 use sonaraim_node::relay::MailboxStore;
 use sonaraim_node::storage::{
     append_wal_entry, load_wal_entries, wal_path_from_signing_key, WalEntry,
@@ -88,7 +88,7 @@ fn wal_append_and_recovery_restores_kt_log_across_node_state_reinit() {
     let loaded = load_wal_entries(&wal_path).expect("load wal entries");
     assert_eq!(loaded, vec![entry_1, entry_2]);
 
-    let state = NodeState::with_wal_and_redis(
+    let state = NodeState::with_wal_and_valkey(
         sample_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),
@@ -105,13 +105,13 @@ fn wal_append_and_recovery_restores_kt_log_across_node_state_reinit() {
 }
 
 #[test]
-fn redis_resp_client_executes_auth_set_ex_get_and_del() {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind mock redis");
+fn valkey_resp_client_executes_auth_set_ex_get_and_del() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind mock valkey");
     let addr = listener.local_addr().expect("local addr");
 
     let server = thread::spawn(move || {
         for step in 0..3 {
-            let (mut conn, _) = listener.accept().expect("accept redis client");
+            let (mut conn, _) = listener.accept().expect("accept valkey client");
             let mut buf = [0u8; 1024];
             let n = conn.read(&mut buf).expect("read auth");
             let req1 = String::from_utf8_lossy(&buf[..n]);
@@ -138,8 +138,8 @@ fn redis_resp_client_executes_auth_set_ex_get_and_del() {
         }
     });
 
-    let url = format!("redis://:secretpass@{addr}/0");
-    let client = RedisRespClient::from_url(&url).expect("parse redis url");
+    let url = format!("valkey://:secretpass@{addr}/0");
+    let client = ValkeyRespClient::from_url(&url).expect("parse redis url");
     client
         .set_ex("sonaraim:mbx:1", "env-777", 300)
         .expect("set_ex");
@@ -148,13 +148,13 @@ fn redis_resp_client_executes_auth_set_ex_get_and_del() {
     let deleted = client.del("sonaraim:mbx:1").expect("del");
     assert_eq!(deleted, 1);
 
-    server.join().expect("mock redis server join");
+    server.join().expect("mock valkey server join");
 }
 
 #[test]
 fn http_metrics_endpoint_returns_prometheus_counters_and_persists_wal() {
     let wal_path = temp_wal_file("http_metrics");
-    let state = NodeState::with_wal_and_redis(
+    let state = NodeState::with_wal_and_valkey(
         sample_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),
@@ -185,7 +185,7 @@ fn http_metrics_endpoint_returns_prometheus_counters_and_persists_wal() {
     assert!(metrics_body.contains("sonaraim_node_kt_entries_total 1"));
     assert!(metrics_body.contains("sonaraim_node_queued_envelopes 1"));
 
-    let recovered = NodeState::with_wal_and_redis(
+    let recovered = NodeState::with_wal_and_valkey(
         sample_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),

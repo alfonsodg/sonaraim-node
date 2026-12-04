@@ -26,13 +26,13 @@ pub fn handle_post_envelope(st: &mut NodeState, body: &str) -> (u16, &'static st
     let payload_hex = extract_json_str(body, "payload_hex").unwrap_or_default();
     let replicated = body.contains("\"replicated\":true") || body.contains("\"replicated\": true");
     let created_at = now_secs();
-    if let Some(ref redis) = st.redis {
+    if let Some(ref valkey) = st.valkey {
         let record = format!(
             "{{\"envelope_id\":\"{env_id}\",\"recipient_mailbox_id\":\"{mbx}\",\"payload_hex\":\"{payload_hex}\",\"created_at_epoch_secs\":{created_at}}}"
         );
-        if let Err(e) = redis.rpush(&format!("sonaraim:queue:{mbx}"), &record) {
-            st.redis_last_error = Some(e.to_string());
-            eprintln!("{{\"level\":\"ERROR\",\"msg\":\"redis RPUSH failed\",\"error\":\"{e}\"}}");
+        if let Err(e) = valkey.rpush(&format!("sonaraim:queue:{mbx}"), &record) {
+            st.valkey_last_error = Some(e.to_string());
+            eprintln!("{{\"level\":\"ERROR\",\"msg\":\"valkey RPUSH failed\",\"error\":\"{e}\"}}");
         }
     }
     let token = st.relay.enqueue(SealedEnvelope {
@@ -166,19 +166,19 @@ pub fn handle_get_signals(st: &mut NodeState, mailbox_id: &str) -> (u16, &'stati
 
 /// Handles `GET /v1/relay/mailboxes/:id`.
 ///
-/// When Redis is configured, queued envelopes are additionally merged from the
-/// Redis list (`LRANGE`) so a node that drained its in-memory queue (e.g. after
+/// When Valkey is configured, queued envelopes are additionally merged from the
+/// Valkey list (`LRANGE`) so a node that drained its in-memory queue (e.g. after
 /// restart before WAL replay, or a peer-forwarded write) still serves them.
-/// Redis failures are recorded in state and logged, never silently dropped.
+/// Valkey failures are recorded in state and logged, never silently dropped.
 pub fn handle_get_mailbox(st: &mut NodeState, mailbox_id: &str) -> (u16, &'static str, String) {
     let mut entries = st.relay.get_active(mailbox_id, now_secs());
-    let redis_records: Vec<String> = if let Some(ref redis) = st.redis {
-        match redis.lrange(&format!("sonaraim:queue:{mailbox_id}")) {
+    let valkey_records: Vec<String> = if let Some(ref valkey) = st.valkey {
+        match valkey.lrange(&format!("sonaraim:queue:{mailbox_id}")) {
             Ok(records) => records,
             Err(e) => {
-                st.redis_last_error = Some(e.to_string());
+                st.valkey_last_error = Some(e.to_string());
                 eprintln!(
-                    "{{\"level\":\"ERROR\",\"msg\":\"redis LRANGE failed\",\"error\":\"{e}\"}}"
+                    "{{\"level\":\"ERROR\",\"msg\":\"valkey LRANGE failed\",\"error\":\"{e}\"}}"
                 );
                 Vec::new()
             }
@@ -189,7 +189,7 @@ pub fn handle_get_mailbox(st: &mut NodeState, mailbox_id: &str) -> (u16, &'stati
     {
         let known: std::collections::HashSet<String> =
             entries.iter().map(|e| e.envelope_id.clone()).collect();
-        for record in &redis_records {
+        for record in &valkey_records {
             let (Some(env_id), Some(mbx)) = (
                 extract_json_str(record, "envelope_id"),
                 extract_json_str(record, "recipient_mailbox_id"),
@@ -243,31 +243,31 @@ pub fn handle_ack_mailbox(
 ) -> (u16, &'static str, String) {
     let ids = extract_json_str_array(body, "envelope_ids");
     let acked = st.relay.ack(mailbox_id, &ids);
-    if let Some(ref redis) = st.redis {
+    if let Some(ref valkey) = st.valkey {
         let queue_key = format!("sonaraim:queue:{mailbox_id}");
         if ids.is_empty() {
-            if let Err(e) = redis.del(&queue_key) {
-                st.redis_last_error = Some(e.to_string());
-                eprintln!("{{\"level\":\"ERROR\",\"msg\":\"redis DEL failed\",\"error\":\"{e}\"}}");
+            if let Err(e) = valkey.del(&queue_key) {
+                st.valkey_last_error = Some(e.to_string());
+                eprintln!("{{\"level\":\"ERROR\",\"msg\":\"valkey DEL failed\",\"error\":\"{e}\"}}");
             }
         } else {
             for id in &ids {
                 let record_prefix = format!("{{\"envelope_id\":\"{id}\"");
-                let victims: Vec<String> = match redis.lrange(&queue_key) {
+                let victims: Vec<String> = match valkey.lrange(&queue_key) {
                     Ok(records) => records
                         .into_iter()
                         .filter(|r| r.contains(&record_prefix))
                         .collect(),
                     Err(e) => {
-                        st.redis_last_error = Some(e.to_string());
-                        eprintln!("{{\"level\":\"ERROR\",\"msg\":\"redis LRANGE failed\",\"error\":\"{e}\"}}");
+                        st.valkey_last_error = Some(e.to_string());
+                        eprintln!("{{\"level\":\"ERROR\",\"msg\":\"valkey LRANGE failed\",\"error\":\"{e}\"}}");
                         Vec::new()
                     }
                 };
                 for record in victims {
-                    if let Err(e) = redis.lrem(&queue_key, &record) {
-                        st.redis_last_error = Some(e.to_string());
-                        eprintln!("{{\"level\":\"ERROR\",\"msg\":\"redis LREM failed\",\"error\":\"{e}\"}}");
+                    if let Err(e) = valkey.lrem(&queue_key, &record) {
+                        st.valkey_last_error = Some(e.to_string());
+                        eprintln!("{{\"level\":\"ERROR\",\"msg\":\"valkey LREM failed\",\"error\":\"{e}\"}}");
                     }
                 }
             }

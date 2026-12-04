@@ -32,7 +32,7 @@ All code changes in `sonaraim-node` must follow strict Test-Driven Development:
 
 - **File Length Limit**: Every source file must remain under 300 lines. Decompose large modules into cohesive, single-responsibility files.
 - **Mandatory Documentation**: Every public struct, enum, function, and method must have Rustdoc comments (`///`) describing its behavior, arguments, errors, and side effects. Complex logic blocks must have inline comments explaining *why*.
-- **Zero-Hardcode Policy**: Never embed default hostnames, IP addresses, ports, timeouts, or tokens in source code. All settings must load via `NodeConfig::from_env()` or explicit environment variables (`NODE_API_AUTH_TOKEN`, `NODE_SIGNING_KEY_PATH`, `REDIS_URL`, etc.).
+- **Zero-Hardcode Policy**: Never embed default hostnames, IP addresses, ports, timeouts, or tokens in source code. All settings must load via `NodeConfig::from_env()` or explicit environment variables (`NODE_API_AUTH_TOKEN`, `NODE_SIGNING_KEY_PATH`, `VALKEY_URL`, etc.).
 - **Error Handling**: Do not use `unwrap()` or `expect()` in server request dispatching or production code paths. Use typed errors and return appropriate HTTP status codes (400, 401, 404, 500).
 
 ---

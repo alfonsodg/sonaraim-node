@@ -1,7 +1,7 @@
 //! TDD tests for `sonaraim-node` #22: durable phone-token matching across restarts.
 //!
 //! Gap verified against `develop` (10dbad1):
-//! - `NodeState::with_wal_and_redis` replays the identity WAL into
+//! - `NodeState::with_wal_and_valkey` replays the identity WAL into
 //!   `kt_log`/`did_index` but leaves `phone_index` empty, so
 //!   `POST /v1/contacts/psi` misses phone tokens after restart.
 //! - `http_federation::ingest_sync_payload` inserts identities into
@@ -63,7 +63,7 @@ fn issue22_phone_matching_survives_restart_and_wal_holds_no_raw_token() {
     let signing_key = dir.join("node-signing.key");
     let identity_wal = wal_path_from_signing_key(&signing_key.to_string_lossy());
 
-    let state = NodeState::with_wal_and_redis(
+    let state = NodeState::with_wal_and_valkey(
         dev_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),
@@ -87,7 +87,7 @@ fn issue22_phone_matching_survives_restart_and_wal_holds_no_raw_token() {
 
     // Restart: replay must rebuild phone_index from the persisted digest.
     drop(_handle);
-    let restarted = NodeState::with_wal_and_redis(
+    let restarted = NodeState::with_wal_and_valkey(
         dev_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),
@@ -132,7 +132,7 @@ fn issue22_federated_identity_inserts_persist_to_identity_wal() {
     let wal_b = wal_path_from_signing_key(&dir_b.join("node-signing.key").to_string_lossy());
 
     // Node A registers an identity with a phone token (persists to A's WAL).
-    let node_a = NodeState::with_wal_and_redis(
+    let node_a = NodeState::with_wal_and_valkey(
         dev_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),
@@ -150,7 +150,7 @@ fn issue22_federated_identity_inserts_persist_to_identity_wal() {
 
     // Node B (separate WAL) peers to A and must persist the synced identity
     // (and its digest, never the raw token) to its OWN identity WAL.
-    let node_b = NodeState::with_wal_and_redis(
+    let node_b = NodeState::with_wal_and_valkey(
         dev_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),
@@ -173,7 +173,7 @@ fn issue22_federated_identity_inserts_persist_to_identity_wal() {
 
     // Restart of B replays its own WAL: identity and phone matching survive.
     drop(_h_b);
-    let restarted_b = NodeState::with_wal_and_redis(
+    let restarted_b = NodeState::with_wal_and_valkey(
         dev_config(),
         MailboxStore::new(3600),
         KeyTransparencyLog::default(),

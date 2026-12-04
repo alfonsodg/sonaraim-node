@@ -2,7 +2,7 @@
 //!
 //! Exports the zero-hardcode configuration loader, ephemeral P2P store-and-forward
 //! mailbox relay, Key Transparency Merkle tree log, P2P mesh gossip, live UDP gossip
-//! and `did:web` verifier, durable snapshot and WAL storage, Redis RESP client,
+//! and `did:web` verifier, durable snapshot and WAL storage, Valkey RESP client,
 //! PSI blind service, HTTP auth/routing helpers, HTTP REST server, and health status serializer.
 
 pub mod config;
@@ -22,7 +22,7 @@ pub mod merkle;
 pub mod p2p;
 pub mod psi_service;
 pub mod push_signals;
-pub mod redis_store;
+pub mod valkey_store;
 pub mod relay;
 pub mod s3_wal_maintenance;
 pub mod storage;
